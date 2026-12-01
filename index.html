@@ -95,39 +95,7 @@
   </div>
 </div>
 
-<div class="modal" id="payModal" hidden>
-  <div class="modal-box wide">
-    <button class="x" id="closePay" aria-label="Close">×</button>
-    <h3>Delivery details</h3>
-    <form id="payForm" class="pay-form">
-      <input name="name" placeholder="Full name" required autocomplete="name">
-      <input name="phone" type="tel" placeholder="Mobile number (10 digits)" required pattern="[0-9]{10}" inputmode="numeric" maxlength="10" autocomplete="tel-national">
-      <input name="email" type="email" placeholder="Email (optional)" autocomplete="email">
-      <textarea name="address" placeholder="Full address (house no, street, area)" required rows="2"></textarea>
-      <div class="two"><input name="city" placeholder="City" required><input name="pincode" placeholder="Pincode" required pattern="[0-9]{6}" inputmode="numeric" maxlength="6"></div>
-      <input name="state" placeholder="State" required>
-      <div class="paychoice">
-        <label><input type="radio" name="pay" value="online" checked> Pay online <small>UPI / Card / Netbanking</small></label>
-        <label><input type="radio" name="pay" value="cod"> Cash on delivery</label>
-      </div>
-      <div class="paysum" id="paySum"></div>
-      <button class="btn blue" type="submit" id="payBtn">Continue</button>
-      <p class="payerr" id="payErr"></p>
-    </form>
-  </div>
-</div>
-
-<div class="modal" id="doneModal" hidden>
-  <div class="modal-box">
-    <button class="x" id="closeDone" aria-label="Close">×</button>
-    <h3 id="doneTitle"></h3>
-    <p id="doneText"></p>
-    <a class="btn blue" id="doneWa" target="_blank" rel="noopener">Send order details on WhatsApp</a>
-  </div>
-</div>
-
 <div class="toast" id="toast" role="status"></div>
-<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

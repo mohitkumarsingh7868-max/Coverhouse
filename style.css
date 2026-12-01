@@ -192,14 +192,3 @@ h1{font-size:clamp(2.4rem,6.5vw,4.6rem);line-height:1.06}
 .hero-cta{margin-bottom:14px}
 @media (max-width:860px){.tabs{display:none}}
 .hero-cta{flex-wrap:nowrap;gap:10px}.hero-cta .btn{white-space:nowrap;padding:13px 20px}
-
-.modal-box.wide{max-height:92vh;overflow-y:auto}
-.pay-form{display:grid;gap:10px;margin-top:12px}
-.pay-form input:not([type=radio]),.pay-form textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.paychoice{display:grid;gap:8px}
-.paychoice label{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
-.paychoice small{color:var(--mute);margin-left:auto}
-.paysum{color:var(--mute);font-size:.92rem}.paysum b{color:var(--ink)}
-.payerr{color:#ff7b7b;min-height:1.2em;font-size:.9rem;margin:0}
-#doneWa{display:block;text-align:center;margin-top:6px}

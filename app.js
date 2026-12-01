@@ -193,81 +193,16 @@
       '<div class="row"><span>Subtotal</span><span>' + money(t.sub) + '</span></div>' +
       '<div class="row"><span>GST (' + gstPct() + '%)</span><span>' + money(t.gst) + '</span></div>' +
       '<div class="row"><span>Delivery</span><span>' + (t.delivery ? money(t.delivery) : '<b style="color:var(--ok)">FREE</b>') + '</span></div>' +
-      '<div class="row t"><span>Total</span><span>' + money(t.total) + '</span></div><button class="btn blue" id="checkout">Checkout · Pay online or COD</button>';
-    $('#checkout').onclick = openPay;
+      '<div class="row t"><span>Total</span><span>' + money(t.total) + '</span></div><button class="btn blue" id="checkout">Place order (Cash on delivery)</button>';
+    $('#checkout').onclick = checkout;
   }
   function openCart() { $('#drawer').classList.add('open'); $('#drawer').setAttribute('aria-hidden', 'false'); $('#overlay').hidden = false; }
   function closeCart() { $('#drawer').classList.remove('open'); $('#drawer').setAttribute('aria-hidden', 'true'); $('#overlay').hidden = true; }
-  /* ---------- checkout: Cashfree online payment or COD ---------- */
-  function snap() {
-    return cart.map(function (l) { var p = findByKey(l.k); return { n: p.name, f: fitLabel(p, l.k), q: l.q, p: p.price }; });
-  }
-  function waLink(id, o, how) {
-    var c = o.customer, lines = o.items.map(function (i) { return '- ' + i.n + ' (' + i.f + ') x' + i.q; }).join('\n');
-    var txt = 'New order ' + id + '\n' + lines + '\nTotal: ' + money(o.total) + ' (' + how + ')\nName: ' + c.name + '\nPhone: ' + c.phone +
-      '\nAddress: ' + c.address + ', ' + c.city + ', ' + c.state + ' - ' + c.pincode;
-    return 'https://wa.me/' + (DATA.whatsapp || '') + '?text=' + encodeURIComponent(txt);
-  }
-  function showDone(title, text, link) {
-    $('#doneTitle').textContent = title; $('#doneText').textContent = text;
-    var a = $('#doneWa'); a.hidden = !link; if (link) a.href = link;
-    $('#doneModal').hidden = false;
-  }
-  function openPay() {
-    closeCart();
-    var t = totals(), f = $('#payForm'), c = load('sc_cust', {});
-    Object.keys(c).forEach(function (k) { if (f.elements[k]) f.elements[k].value = c[k]; });
-    $('#paySum').innerHTML = 'Total <b>' + money(t.total) + '</b> · ' + gstPct() + '% GST included' + (t.delivery ? ' · delivery ' + money(t.delivery) : ' · FREE delivery');
-    $('#payErr').textContent = ''; $('#payModal').hidden = false;
-  }
-  function placeCod(c) {
+  function checkout() {
     var t = totals(), id = 'SC-' + Math.floor(100000 + Math.random() * 900000);
-    var o = { at: Date.now(), total: t.total, count: t.count, items: snap(), customer: c };
-    var orders = load('sc_orders', {}); orders[id] = { at: o.at, total: o.total, count: o.count }; save('sc_orders', orders);
-    cart = []; save('sc_cart', cart); renderCart(); $('#payModal').hidden = true;
-    showDone('Order placed 🎉', 'Order ' + id + ' (Cash on delivery). Tap below to send your delivery details to us on WhatsApp so we can ship it.', waLink(id, o, 'Cash on delivery'));
-  }
-  function startOnline(c) {
-    var t = totals(), items = snap(), btn = $('#payBtn');
-    btn.disabled = true; $('#payErr').textContent = '';
-    fetch('/api/create-order', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: cart, customer: c, address: c.address + ', ' + c.state }) })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (x) {
-        if (!x.ok) throw new Error(x.j.error || 'Could not start the payment.');
-        if (typeof Cashfree === 'undefined') throw new Error('Payment page did not load. Check your internet and try again.');
-        var pend = load('sc_pending', {}); pend[x.j.order_id] = { at: Date.now(), total: x.j.amount, count: t.count, items: items, customer: c };
-        save('sc_pending', pend);
-        var cf = Cashfree({ mode: x.j.mode === 'production' ? 'production' : 'sandbox' });
-        return cf.checkout({ paymentSessionId: x.j.payment_session_id, redirectTarget: '_self' });
-      })
-      .catch(function (err) { $('#payErr').textContent = err.message || 'Payment could not start.'; })
-      .then(function () { btn.disabled = false; });
-  }
-  function handleReturn() {
-    var id = new URLSearchParams(location.search).get('order_id'); if (!id) return;
-    history.replaceState(null, '', location.pathname + location.hash);
-    fetch('/api/verify-order?order_id=' + encodeURIComponent(id)).then(function (r) { return r.json(); }).then(function (j) {
-      var pend = load('sc_pending', {}), o = pend[id];
-      if (j.order_status === 'PAID') {
-        if (o) { var orders = load('sc_orders', {}); orders[id] = { at: o.at, total: o.total, count: o.count }; save('sc_orders', orders); delete pend[id]; save('sc_pending', pend); }
-        cart = []; save('sc_cart', cart); renderCart();
-        showDone('Payment successful 🎉', 'Order ' + id + ' is confirmed. Tap below to send your delivery details to us on WhatsApp.', o ? waLink(id, o, 'PAID online') : '');
-      } else {
-        showDone('Payment not completed', 'Your cart is safe. You can try again.', '');
-      }
-    }).catch(function () { showDone('Could not check payment', 'If money was deducted, contact us with order ID ' + id + '.', ''); });
-  }
-  function bindPay() {
-    $('#closePay').onclick = function () { $('#payModal').hidden = true; };
-    $('#closeDone').onclick = function () { $('#doneModal').hidden = true; };
-    $('#payForm').onsubmit = function (e) {
-      e.preventDefault();
-      var f = e.target, c = {};
-      ['name', 'phone', 'email', 'address', 'city', 'pincode', 'state'].forEach(function (k) { c[k] = f.elements[k].value.trim(); });
-      save('sc_cust', c);
-      if (f.elements.pay.value === 'cod') placeCod(c); else startOnline(c);
-    };
+    var orders = load('sc_orders', {}); orders[id] = { at: Date.now(), total: t.total, count: t.count };
+    save('sc_orders', orders); cart = []; save('sc_cart', cart); renderCart(); closeCart();
+    toast('Order ' + id + ' placed! Use Track Order to follow it.');
   }
 
   /* ---------- track order (demo timeline) ---------- */
@@ -295,13 +230,13 @@
     $('#trackModal').addEventListener('click', function (e) { if (e.target.id === 'trackModal') e.target.hidden = true; });
     $('#trackForm').onsubmit = function (e) { e.preventDefault(); track($('#trackInput').value); };
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeCart(); $('#trackModal').hidden = true; } });
-    bindGrid($('#grid')); bindPay();
+    bindGrid($('#grid'));
     window.addEventListener('hashchange', route);
   }
 
   fetch('products.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
     DATA = d; cart = load('sc_cart', []);
-    buildNav(); bindUI(); renderCart(); route(); handleReturn();
+    buildNav(); bindUI(); renderCart(); route();
   }).catch(function () {
     $('#grid').innerHTML = '<div class="empty" style="grid-column:1/-1">Could not load products.json. Open this site through a local server (for example <code>python -m http.server</code>) or GitHub Pages instead of double-clicking index.html.</div>';
   });
